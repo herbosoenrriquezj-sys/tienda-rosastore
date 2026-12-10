@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Package, Search, MessageCircle } from 'lucide-react';
+import { Package, Search, ShoppingCart } from 'lucide-react';
 import { CardSkeleton } from '../components/Skeleton.jsx';
+import Carrito from '../components/Carrito.jsx';
 import Logo from '../images/Logo.png';
 
 const INTERVALO_ACTUALIZACION = 30000; // 30 segundos
+const CLAVE_CARRITO = 'rosastore_carrito';
 
-// Número de la tienda con código de país (se configura en VITE_WHATSAPP)
-const WHATSAPP = (import.meta.env.VITE_WHATSAPP || '').replace(/D/g, '');
-
-const enlacePedido = (p) => {
-  const marca = p.marca ? ` (${p.marca})` : '';
-  const mensaje = `Hola Rosestore 🎀 Quiero pedir: ${p.nombre}${marca} - Bs. ${p.precioVenta}`;
-  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+const leerCarrito = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_CARRITO)) || {};
+  } catch {
+    return {};
+  }
 };
 
 const urlImagen = (imagen) =>
@@ -25,6 +26,27 @@ const CatalogoPage = () => {
   const [error, setError] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState('Todas');
+  const [carrito, setCarrito] = useState(leerCarrito); // { idProducto: cantidad }
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
+
+  // El carrito se conserva aunque el cliente cierre la página
+  useEffect(() => {
+    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+  }, [carrito]);
+
+  const cambiarCantidad = (id, cantidad) => {
+    setCarrito((actual) => {
+      const nuevo = { ...actual, [id]: cantidad };
+      if (cantidad <= 0) delete nuevo[id];
+      return nuevo;
+    });
+  };
+
+  // Nunca se puede pedir más de lo que hay en stock en este momento
+  const itemsCarrito = productos
+    .filter((p) => carrito[p._id] && p.stock > 0)
+    .map((p) => ({ producto: p, cantidad: Math.min(carrito[p._id], p.stock) }));
+  const enCarrito = Object.fromEntries(itemsCarrito.map((i) => [i.producto._id, i.cantidad]));
 
   useEffect(() => {
     const cargar = async () => {
@@ -71,7 +93,7 @@ const CatalogoPage = () => {
         <p className="text-gray-500 text-sm">Catálogo de productos 🎀</p>
       </header>
 
-      <div className="max-w-7xl mx-auto p-4 sm:p-8">
+      <div className="max-w-7xl mx-auto p-4 sm:p-8 pb-24 sm:pb-24">
         <div className="kitty-card p-4 mb-4 flex items-center gap-3">
           <Search className="text-gray-400" />
           <input
@@ -134,15 +156,15 @@ const CatalogoPage = () => {
                         {p.stock > 0 ? `Disponibles: ${p.stock}` : 'Agotado'}
                       </span>
                     </div>
-                    {WHATSAPP && p.stock > 0 && (
-                      <a
-                        href={enlacePedido(p)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-2 rounded-full transition-colors"
+                    {p.stock > 0 && (
+                      <button
+                        onClick={() => cambiarCantidad(p._id, (enCarrito[p._id] || 0) + 1)}
+                        disabled={enCarrito[p._id] >= p.stock}
+                        className="mt-2 kitty-button flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                       >
-                        <MessageCircle size={16} /> Pedir por WhatsApp
-                      </a>
+                        <ShoppingCart size={16} />
+                        {enCarrito[p._id] ? `Agregado (${enCarrito[p._id]})` : 'Agregar'}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -153,6 +175,15 @@ const CatalogoPage = () => {
           <div className="text-center py-12 text-gray-500">No encontramos productos. 🎀</div>
         )}
       </div>
+
+      <Carrito
+        items={itemsCarrito}
+        abierto={carritoAbierto}
+        onAbrir={() => setCarritoAbierto(true)}
+        onCerrar={() => setCarritoAbierto(false)}
+        onCambiar={cambiarCantidad}
+        onVaciar={() => setCarrito({})}
+      />
     </div>
   );
 };
