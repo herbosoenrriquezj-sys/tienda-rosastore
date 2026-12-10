@@ -123,10 +123,7 @@ const CatalogoPage = () => {
                     )}
                   </div>
                   <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1">
-                    <span className="text-xs font-bold text-kitty-rose">{p.categoria}</span>
                     <h2 className="font-bold text-slate-800 leading-tight">{p.nombre}</h2>
-                    {p.marca && <p className="text-sm text-gray-500">{p.marca}</p>}
-                    {p.descripcion && <p className="text-xs text-gray-400 line-clamp-2">{p.descripcion}</p>}
                     <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
                       <p className="font-bold text-kitty-pink text-lg">Bs. {p.precioVenta}</p>
                       <span
