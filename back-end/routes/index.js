@@ -9,13 +9,31 @@ import Inventario from '../models/Inventario.js';
 import Logistica from '../models/Logistica.js';
 import Finanzas from '../models/Finanzas.js';
 import Cuenta from '../models/Cuenta.js';
-import { login, crearAdmin } from '../controllers/authController.js';
+import { login, crearAdmin, verificarToken } from '../controllers/authController.js';
 
 const router = express.Router();
 
 // Rutas de autenticación (públicas)
 router.post('/auth/login', login);
 router.post('/auth/setup', crearAdmin); // Solo usar una vez para crear el admin
+
+// Catálogo público para clientes: solo campos seguros (nunca precioCompra)
+router.get('/catalogo', async (req, res) => {
+  try {
+    const productos = await Producto.find({ archivado: { $ne: true } })
+      .select('nombre descripcion marca categoria precioVenta stock imagen')
+      .sort({ nombre: 1 })
+      .lean();
+    res.set('Cache-Control', 'no-store'); // El stock debe llegar siempre actualizado
+    res.json(productos);
+  } catch (error) {
+    console.error('Error al cargar el catálogo:', error);
+    res.status(500).json({ message: 'No se pudo cargar el catálogo' });
+  }
+});
+
+// A partir de aquí todas las rutas exigen iniciar sesión
+router.use(verificarToken);
 
 const models = {
   productos: Producto,

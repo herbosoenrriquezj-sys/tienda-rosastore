@@ -1,8 +1,13 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import Usuario from '../models/Usuario.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'rosastore_secret_key_2025';
+// Sin JWT_SECRET se usa una clave aleatoria: es segura, pero las sesiones se cierran al reiniciar el servidor
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
+if (!process.env.JWT_SECRET) {
+  console.warn('⚠️ Falta JWT_SECRET en las variables de entorno');
+}
 
 // Login
 export const login = async (req, res) => {
@@ -47,7 +52,10 @@ export const crearAdmin = async (req, res) => {
     const existe = await Usuario.findOne({ username: 'admin.rosastore' });
     if (existe) return res.status(400).json({ message: 'El admin ya existe' });
 
-    const hash = await bcrypt.hash('R0s@St0r3#2025!', 12);
+    const password = process.env.ADMIN_PASSWORD;
+    if (!password) return res.status(403).json({ message: 'Define ADMIN_PASSWORD en el servidor para crear el admin' });
+
+    const hash = await bcrypt.hash(password, 12);
     const admin = new Usuario({
       username: 'admin.rosastore',
       password: hash,

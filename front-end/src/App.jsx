@@ -18,6 +18,7 @@ const FinanzasPage   = lazy(() => import('./pages/FinanzasPage.jsx'));
 const LogisticaPage  = lazy(() => import('./pages/LogisticaPage.jsx'));
 const LoginPage      = lazy(() => import('./pages/LoginPage.jsx'));
 const ProveedoresPage = lazy(() => import('./pages/ProveedoresPage.jsx'));
+const CatalogoPage   = lazy(() => import('./pages/CatalogoPage.jsx'));
 
 // Spinner de carga
 const PageLoader = () => (
@@ -55,6 +56,15 @@ const MainMenu = () => {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 z-10 relative">
+      {/* Enlace al catálogo público para compartir con clientes */}
+      <Link
+        to="/catalogo"
+        target="_blank"
+        className="absolute top-4 left-4 flex items-center gap-1.5 bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-full border border-pink-100 shadow-sm text-xs font-bold text-kitty-pink hover:border-kitty-pink transition-colors"
+      >
+        <ShoppingBag size={14} /> Ver catálogo de clientes
+      </Link>
+
       {/* Info de usuario */}
       <div className="absolute top-4 right-4 flex items-center gap-3">
         <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-full border border-pink-100 shadow-sm">
@@ -147,6 +157,7 @@ function AppRoutes() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Ruta pública */}
+            <Route path="/catalogo" element={<CatalogoPage />} />
             <Route path="/login" element={<LoginPage />} />
             {/* Rutas protegidas */}
             <Route path="/*" element={
